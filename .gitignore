@@ -1,0 +1,6 @@
+.DS_Store
+*.session
+*-review.md
+*-pr.md
+__pycache__/
+.pytest_cache/

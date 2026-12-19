@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "3.2",
+  "description": "Reference model role mapping for ool-dev-workflow (Dim Factory v2): Orchestrator (Neon) / Gemini Neon (XHigh) + Gemini Helium + 2-Agent Parallel Upstream Goldfish + Tiered Claude 5.5 Swarm, Claude CLI, and Gemini Pro Collaborator Fallback",
+  "runtime_note": "Documentation source of truth referenced by rules/AGENTS.md and SDLC.md. Antigravity does not auto-load models.json at runtime: Orchestrator (Neon) manages intra-session Plan/Execute phases natively (Gemini Neon (XHigh) planning + Gemini Helium fast execution). Upstream /plan checks run 2 orthogonal cold-context Goldfish agents in parallel on Opus/Fable-tier designs. Downstream PR reviews follow a 3-step cascade using agents/ool-pr-reviewer.md (or repo .agents/agents/pr_reviewer.md): (Path A) Claude 5.5 via swarm when baseline quota > 5%; (Path B) local claude CLI via run_claude_cli_review.sh when <= 5% (or unavailable) and installed/authenticated (also primary for opt-in Claude Fable 5.2 escalations); (Path C) fresh read-only Gemini Pro fallback via swarm or invoke_subagent using Gemini Carbon (High) (upgrading to Gemini Carbon (XHigh) if exposed, or falling back to Gemini Neon (XHigh) / Model 'pro') when Claude quota <= 5% (or unavailable) and no local claude CLI exists.",
+  "quota_policy": {
+    "min_swarm_baseline_quota_pct": 5,
+    "shared_pool_note": "Claude Opus 5.5 and Claude Sonnet 5.5 share the same Antigravity baseline quota pool; with AI credits enabled (useG1Credits: true), Swarm silently bills Google AI credits once baseline quota reaches 0%.",
+    "gemini_overage_policy": "Gemini models (Orchestrator (Neon), Gemini Neon (XHigh), Gemini Helium, Gemini Carbon (High)) automatically roll over to Google AI credits (useG1Credits: true) when baseline quota expires.",
+    "claude_overage_policy": "Path A: Use Antigravity Swarm (Claude Sonnet 5.5 (High) or Claude Opus 5.5 (High)) when baseline quota > 5%. Path B: When <= 5% (or unavailable) and local claude CLI + run_claude_cli_review.sh are installed and authenticated, fail over both opus and sonnet tiers to local claude CLI to preserve Google AI credits (Claude Fable 5.2 is CLI-only and runs directly via run_claude_cli_review.sh for opt-in critical escalations). Path C: When <= 5% (or Claude unavailable) and no local claude CLI fallback exists (e.g., collaborators on a Google AI Pro subscription without Claude CLI), fall back to a fresh read-only Gemini Pro reviewer via Swarm or invoke_subagent using Gemini Carbon (High) (or Gemini Carbon (XHigh) if exposed; fallback Gemini Neon (XHigh) / Model 'pro', alternate Gemini Neon (High) for small diffs).",
+    "above_threshold": "Use Antigravity Swarm (Claude Sonnet 5.5 (High) or Claude Opus 5.5 (High)).",
+    "at_or_below_threshold": "Use Path B (local claude CLI via run_claude_cli_review.sh) when installed and authenticated; otherwise use Path C (fresh read-only Gemini Pro fallback via swarm or invoke_subagent using Gemini Carbon (High) / Gemini Neon (XHigh) / Model 'pro').",
+    "at_or_below_threshold_with_claude_cli": "Fail over both opus and sonnet tiers to local claude CLI via run_claude_cli_review.sh to preserve Google AI credits.",
+    "at_or_below_threshold_without_claude_cli": "Fall back to a fresh read-only Gemini Pro reviewer via swarm (or invoke_subagent) using Gemini Carbon (High) (or Gemini Carbon (XHigh) if exposed by Antigravity; fallback Gemini Neon (XHigh) / Model 'pro') to avoid billing Google AI credits on Claude Swarm overages while preserving fresh read-only isolation from the authoring session."
+  },
+  "roles": {
+    "orchestrator_session": {
+      "preferred_model": "Orchestrator (Neon)",
+      "swarm_model_id": "gemini-pro-orchestrator-neon",
+      "planning_phase": "Gemini Neon (XHigh)",
+      "planning_phase_id": "gemini-4-neon-xhigh",
+      "execution_phase": "Gemini Helium",
+      "execution_phase_ids": [
+        "gemini-helium-high",
+        "gemini-helium-xhigh"
+      ],
+      "execution_context": "active_session",
+      "description": "Primary session handles read-only architectural planning on Gemini Neon (XHigh) (via Plan Mode) and executes worktree creation, edits, codegen, analysis, and tests directly on the built-in fast Gemini executor (Gemini Helium) for single-stream tasks."
+    },
+    "parallel_author": {
+      "preferred_model": "Orchestrator (Neon) | Gemini Neon (XHigh) | Gemini Helium (XHigh) | Gemini Helium (High)",
+      "complex_swarm_model": "Orchestrator (Neon) | Gemini Neon (XHigh)",
+      "hard_coding_swarm_model": "Gemini Helium (XHigh)",
+      "hard_coding_swarm_model_id": "gemini-helium-xhigh",
+      "fast_swarm_model": "Gemini Helium (High)",
+      "fast_swarm_model_id": "gemini-helium-high",
+      "lightweight_swarm_model": "Gemini Helium (Medium) | Gemini Helium (Low)",
+      "subagent_tiers": {
+        "complex": "inherit | pro",
+        "simple_or_browser": "flash",
+        "trivial_or_high_volume": "flash_lite",
+        "explicit_gemini_models_supported": [
+          "Gemini Neon (XHigh)",
+          "Gemini Carbon (High)",
+          "Gemini Helium (XHigh)",
+          "Gemini Helium (High)",
+          "Orchestrator (Neon)"
+        ]
+      },
+      "execution_context": "swarm_or_subagent_parallel_only",
+      "description": "Used ONLY when executing 2+ independent tasks/slices concurrently in separate worktrees (workspace: 'share'). Leave swarm model unset ('inherit' -> Orchestrator (Neon) / Gemini Neon (XHigh)) or pin 'Gemini Neon (XHigh)' for complex architectural slices, 'Gemini Helium (XHigh)' for harder standalone coding slices, 'Gemini Helium (High)' for well-scoped fast parallel slices, and 'Gemini Helium (Medium)' or '(Low)' for lightweight/high-volume fan-out. For invoke_subagent, use abstract tiers ('inherit', 'pro', 'flash', 'flash_lite') or explicit Gemini display names."
+    },
+    "plan_goldfish_architect": {
+      "routine_feature_model": "Gemini Carbon (High)",
+      "routine_feature_model_id": "gemini-4-carbon-high",
+      "routine_feature_fallback": "Gemini Neon (XHigh) | pro",
+      "high_stakes_model": "Claude Opus 5.5 (High)",
+      "high_stakes_model_id": "claude-opus-5-5-high",
+      "high_stakes_cli_fallback": "run_claude_cli_review.sh --mode plan-goldfish --tier opus --effort high --plan-file <plan-path> --rubric ~/.gemini/config/plugins/ool-dev-workflow/agents/ool-architect-goldfish.md",
+      "high_stakes_collaborator_fallback": "Gemini Carbon (High)",
+      "execution_context": "invoke_subagent_or_swarm_read_only",
+      "description": "Upstream Architect Goldfish (agents/ool-architect-goldfish.md), run in parallel with plan_goldfish_executor on Opus/Fable-tier /plan drafts (skipped on Sonnet fixes). Audits YAGNI, codebase reuse, security/concurrency/backwards-compat invariants, and negative AC-* coverage. Forbidden from nitpicking step wording. Uses Gemini Carbon (High) for routine features (0 Claude quota, full collaborator parity) and Claude Opus 5.5 (High) (Swarm > 5% -> local claude CLI <= 5% -> fallback Gemini Carbon (High)) for high-stakes/multi-milestone/Fable designs."
+    },
+    "plan_goldfish_executor": {
+      "preferred_model": "Gemini Helium (XHigh)",
+      "swarm_model_id": "gemini-helium-xhigh",
+      "fallback_model": "Gemini Helium (High) | flash",
+      "execution_context": "invoke_subagent_read_only",
+      "description": "Upstream Executor Goldfish (agents/ool-executor-goldfish.md), run in parallel with plan_goldfish_architect on Opus/Fable-tier /plan drafts (skipped on Sonnet fixes). Literal cold-start canary test on the executor model family: writes Cold Paraphrase first, verifies exact file paths/symbols/imports/prerequisites, and confirms verification commands cover every modified module. Forbidden from redesigning architecture."
+    },
+    "reviewer_small": {
+      "preferred_model": "Claude Sonnet 5.5 (High)",
+      "swarm_model": "Claude Sonnet 5.5 (High)",
+      "swarm_model_id": "claude-sonnet-5-5-high",
+      "cli_fallback_model": "claude -p --model sonnet --effort high",
+      "cli_model_id": "claude-sonnet-5-5",
+      "cli_fallback_script": "~/.gemini/config/plugins/ool-dev-workflow/skills/ool-pr-review-and-submit/scripts/run_claude_cli_review.sh",
+      "gemini_fallback_model": "Gemini Carbon (High)",
+      "gemini_fallback_model_id": "gemini-4-carbon-high",
+      "gemini_fallback_alternate": "Gemini Neon (High)",
+      "gemini_fallback_alternate_id": "gemini-4-neon-high",
+      "subagent_fallback_model": "Gemini Carbon (High) | pro",
+      "execution_context": "swarm_worker_or_claude_cli_or_gemini_fallback",
+      "description": "3-step cascade for small, localized diffs (1-2 files, <=150 lines, routine fixes/UI/tests/docs with zero schema, backend, architectural, or security changes): (Path A) swarm Claude Sonnet 5.5 (High) when baseline quota > 5%; (Path B) run_claude_cli_review.sh (--tier sonnet) when <= 5% and local claude CLI is installed/authenticated; (Path C) fresh read-only Gemini Pro fallback using Gemini Carbon (High) (small-diff alternate Gemini Neon (High) if Carbon is unavailable)."
+    },
+    "reviewer_feature": {
+      "preferred_model": "Claude Opus 5.5 (High)",
+      "swarm_model": "Claude Opus 5.5 (High)",
+      "swarm_model_id": "claude-opus-5-5-high",
+      "cli_fallback_model": "claude -p --model opus --effort high",
+      "cli_model_id": "claude-opus-5-5",
+      "cli_fallback_script": "~/.gemini/config/plugins/ool-dev-workflow/skills/ool-pr-review-and-submit/scripts/run_claude_cli_review.sh",
+      "gemini_fallback_model": "Gemini Carbon (High)",
+      "gemini_fallback_model_id": "gemini-4-carbon-high",
+      "gemini_fallback_upgrade_if_available": "Gemini Carbon (XHigh)",
+      "gemini_fallback_alternate": "Gemini Neon (XHigh)",
+      "gemini_fallback_alternate_id": "gemini-4-neon-xhigh",
+      "subagent_fallback_model": "Gemini Carbon (High) | Gemini Neon (XHigh) | pro",
+      "execution_context": "swarm_worker_or_claude_cli_or_gemini_fallback",
+      "description": "3-step cascade for multi-file features (3+ files or >150 lines), architectural refactors, core domain logic, schema/codegen updates, or standard security/auth rules (default to Opus when uncertain): (Path A) swarm Claude Opus 5.5 (High) when baseline quota > 5%; (Path B) run_claude_cli_review.sh (--tier opus, supporting --effort xhigh) when <= 5% and local claude CLI is installed/authenticated; (Path C) fresh read-only Gemini Pro fallback using Gemini Carbon (High) (upgrading to Gemini Carbon (XHigh) if exposed in swarm(action: 'models', all: true); fallback Gemini Neon (XHigh) / Model 'pro' — note Neon XHigh shares the planner model family, leaving context isolation only)."
+    },
+    "reviewer_critical": {
+      "preferred_model": "Claude Fable 5.2",
+      "swarm_model": null,
+      "swarm_fallback_model": "Claude Opus 5.5 (High)",
+      "swarm_fallback_model_id": "claude-opus-5-5-high",
+      "cli_model": "claude -p --model fable --effort high",
+      "cli_model_id": "claude-fable-5-2",
+      "cli_script": "~/.gemini/config/plugins/ool-dev-workflow/skills/ool-pr-review-and-submit/scripts/run_claude_cli_review.sh",
+      "gemini_fallback_model": "Gemini Carbon (High)",
+      "gemini_fallback_model_id": "gemini-4-carbon-high",
+      "gemini_fallback_upgrade_if_available": "Gemini Carbon (XHigh)",
+      "gemini_fallback_alternate": "Gemini Neon (XHigh)",
+      "gemini_fallback_alternate_id": "gemini-4-neon-xhigh",
+      "subagent_fallback_model": "Gemini Carbon (High) | Gemini Neon (XHigh) | pro",
+      "execution_context": "claude_cli_escalation_with_swarm_or_gemini_fallback",
+      "description": "Opt-in frontier escalation via run_claude_cli_review.sh (--tier fable, supporting --effort high|xhigh) strictly for highest-stakes audits (major security/auth/Firestore rules overhauls, payment/billing engines, risky cross-module migrations, or explicit user requests). CLI-only and consumes Claude subscription limits faster than Opus 5.5. Collaborators without local claude CLI use Claude Opus 5.5 (High) via Swarm when Claude quota > 5%, or fall back to Gemini Carbon (High) (or Carbon (XHigh) if exposed; fallback Gemini Neon (XHigh) / Model 'pro') — which mechanically triggers a mandatory Human Review Required inline thread (Trigger #6) so auto-merge pauses."
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "ool-dev-workflow",
+  "displayName": "OOL Dev Workflow (Dim Factory)",
+  "version": "1.4.0",
+  "author": "kroikie",
+  "license": "MIT",
+  "homepage": "https://github.com/kroikie/ool-dev-workflow",
+  "repository": "https://github.com/kroikie/ool-dev-workflow",
+  "description": "Opinionated 'dim factory' Antigravity workflow plugin for Flutter/Firebase projects: Spec-Anchored SDD, 2-Agent Parallel Upstream Goldfish, deterministic pre_review_gate.sh harness, on-demand drift audits, and 3-step PR review cascade (Claude Swarm -> claude CLI -> Gemini Carbon fallback).",
+  "suggestedPrompts": [
+    "Draft a living specs/<capability>.md spec and run the 2-agent Upstream Goldfish /plan check",
+    "Run pre_review_gate.sh and review my worktree diff against the 6 Review Pillars",
+    "Run /ool-drift-report to compare specs/*.md against live code and acceptance tests"
+  ]
+}
