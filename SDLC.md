@@ -24,7 +24,7 @@ flowchart TD
     B -- "Small Fix (Sonnet)" --> F["Isolated Worktree<br/>(./scripts/worktree.sh create)"]
     B -- "Feature / Arch / Security (Opus / Fable)" --> C["1. Living Spec<br/>(specs/&lt;capability&gt;.md<br/>EARS REQ-* + AC-*)"]
     C --> D["2. /plan Artifact<br/>(Orchestrator Neon:<br/>AC -&gt; Test Matrix + Negative Cases)"]
-    D --> E["3. Upstream Goldfish (2-Agent Parallel Split)<br/>Architect (Carbon High | Opus 5.5 for Fable): YAGNI + Reuse + Invariants<br/>Executor (Helium XHigh): Cold Paraphrase + Literal Dry-Run + Verify"]
+    D --> E["3. Upstream Goldfish (2-Agent Tiered Split)<br/>Routine: Parallel (Carbon High + Helium XHigh; re-run Executor on structural changes)<br/>High-Stakes: Sequential (Opus 5.5 -&gt; Revise -&gt; Helium XHigh)"]
     E -- "Blockers Found (max 2 loops)" --> D
     E -- "Ready" --> H["4. Human Approval<br/>(Inline Comments / Proceed)"]
     H --> F
@@ -65,8 +65,8 @@ Each artifact has one job so nothing duplicates or rots:
 | Change Type | Living Spec (`specs/`) | `/plan` + Upstream Goldfish | Downstream Review Tier |
 | :--- | :--- | :--- | :--- |
 | **Small bugfix / copy / test / docs** (1–2 files, <=150 lines, no schema/backend/rules) | Skip unless documenting a newly discovered edge case | Skip | `Sonnet 5.5` (or Path C `Gemini Carbon (High)` / alt `Gemini Neon (High)`) |
-| **Routine feature / refactor** (3+ files, domain logic, API/codegen, standard rules) | Create/update `REQ-*` + `AC-*` | Required + **Parallel Goldfish** (`Carbon (High)` + `Helium (XHigh)`) | `Opus 5.5` (Path C fallback `Gemini Carbon (High)`) |
-| **High-stakes / Multi-milestone / Security** (rules overhaul, payments, risky migrations) | Create/update with explicit invariants | Required + **Parallel Goldfish** (`Opus 5.5` + `Helium (XHigh)`) | `Fable 5.2` CLI (or `Opus 5.5` + mandatory human sign-off under Path C) |
+| **Routine feature / refactor** (3+ files, domain logic, API/codegen, standard rules) | Create/update `REQ-*` + `AC-*` | Required + **Parallel Goldfish** (`Carbon (High)` + `Helium (XHigh)`; re-run Executor on structural changes) | `Opus 5.5` (Path C fallback `Gemini Carbon (High)`) |
+| **High-stakes / Multi-milestone / Security** (rules overhaul, payments, risky migrations) | Create/update with explicit invariants | Required + **Sequential Goldfish** (`Opus 5.5` → revise → `Helium (XHigh)`) | `Fable 5.2` CLI (or `Opus 5.5` + mandatory human sign-off under Path C) |
 
 ---
 
@@ -76,7 +76,8 @@ One plugin adapts automatically to every contributor's Antigravity subscription 
 
 - **Elephant Planner (`Orchestrator (Neon)` / `Gemini Neon (XHigh)`):** Runs in read-only Plan Mode. Explores the repo, updates living specs, drafts `/plan`, and persists `/plan` artifacts for human approval.
 - **Executor (`Gemini Helium`):** Executes directly in an isolated git worktree with warm context—no redundant `flash` author subagent on single-stream tasks. Parallel Swarm workers (`Gemini Helium (XHigh)` / `(High)` / `(Medium)` / `(Low)`) are reserved for 2+ independent slices.
-- **Upstream Goldfish Pair (Pre-Code, Strictly Orthogonal, Parallel):**
+- **Upstream Goldfish Pair (Pre-Code, Strictly Orthogonal, Hybrid Parallel / Sequential):**
+  - Routine `Opus` features dispatch both in **parallel** (1 wall-clock wait), with a mandatory `ool-executor-goldfish` re-run if `ool-architect-goldfish` changes architecture, schema, or touched files; high-stakes / multi-milestone / `Fable` designs run **sequentially** (`Opus 5.5` Architect → revise spec/plan → `Helium (XHigh)` Executor cold on the settled plan).
   - **`ool-architect-goldfish`:** Audits YAGNI, codebase reuse, security/concurrency/backwards-compat invariants, and negative `AC-*` coverage. Forbidden from nitpicking step wording. Runs on `Gemini Carbon (High)` for routine features and `Claude Opus 5.5 (High)` (Swarm/CLI; fallback `Gemini Carbon (High)`) for high-stakes designs.
   - **`ool-executor-goldfish`:** Runs on `Gemini Helium (XHigh)` as a cold-start canary test. Writes a **Cold Paraphrase** before listing findings, verifies exact paths/symbols/prerequisites, and checks that verification commands cover every modified module. Forbidden from redesigning architecture.
 - **Downstream Cold PR Reviewer (3-Step Cascade — `ool-pr-reviewer`):**
@@ -124,7 +125,7 @@ git -C ~/.gemini/config/plugins/ool-dev-workflow pull
 ```
 
 ### Core Commands
-- **`/plan <goal>`:** Always persists a reviewable plan artifact (with 2-agent parallel Upstream Goldfish on `Opus`/`Fable` tiers).
+- **`/plan <goal>`:** Always persists a reviewable plan artifact (with 2-agent tiered Upstream Goldfish on `Opus`/`Fable` tiers: parallel for routine features, sequential for high-stakes designs).
 - **`pre_review_gate.sh --worktree <wt> --base origin/main`:** Zero-token deterministic check before PR review (optional `--emulator-log <file>` and `--json`).
 - **`/ool-drift-report`:** Run monthly or before major milestones to compare `specs/*.md` against live code and `test/acceptance/` (writes `/tmp/<repo>-YYYY-MM-DD-drift-report.md`).
 - **GitHub Issues (Manual Overflow Valve):** Explicitly file issues for deferred follow-ups so PRs stay focused and bloat-free—no automated issue-creation ceremony required.
