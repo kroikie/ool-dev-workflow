@@ -24,7 +24,7 @@ git -C ~/.gemini/config/plugins/ool-dev-workflow pull
 
 ---
 
-## Included Customizations (`v1.4.0`)
+## Included Customizations (`v1.4.1`)
 
 | Type | Path | Purpose |
 | :--- | :--- | :--- |
@@ -34,7 +34,7 @@ git -C ~/.gemini/config/plugins/ool-dev-workflow pull
 | **Agent** | [`agents/ool-architect-goldfish.md`](./agents/ool-architect-goldfish.md) | Cold-context Upstream Architect Goldfish: YAGNI, codebase reuse, security/concurrency/backwards-compat invariants, negative `AC-*` coverage. |
 | **Agent** | [`agents/ool-executor-goldfish.md`](./agents/ool-executor-goldfish.md) | Cold-context Upstream Executor Goldfish (`Gemini Helium (XHigh)`): Cold Paraphrase-first, literal path/symbol check, verification coverage. |
 | **Agent** | [`agents/ool-pr-reviewer.md`](./agents/ool-pr-reviewer.md) | Cold 6-Pillar PR reviewer with anti-sycophancy/citation standards, `pre_review_gate.sh` checks, and Trigger #6 (critical-tier same-family fallback gate). |
-| **Skill** | [`skills/ool-spec-driven/SKILL.md`](./skills/ool-spec-driven/SKILL.md) | Hybrid Living `specs/<capability>.md`, 2-Agent Parallel Upstream Goldfish gate, Firebase Emulator Digital Twin, Flutter UI artifacts, and Red-Green negative-first `test/acceptance/`. |
+| **Skill** | [`skills/ool-spec-driven/SKILL.md`](./skills/ool-spec-driven/SKILL.md) | Hybrid Living `specs/<capability>.md`, 2-Agent Tiered Upstream Goldfish gate (parallel routine / sequential high-stakes), Firebase Emulator Digital Twin, Flutter UI artifacts, and Red-Green negative-first `test/acceptance/`. |
 | **Skill** | [`skills/ool-drift-report/SKILL.md`](./skills/ool-drift-report/SKILL.md) | On-demand read-only drift audit comparing `specs/*.md` against live code and acceptance tests. |
 | **Skill** | [`skills/ool-pr-review-and-submit/SKILL.md`](./skills/ool-pr-review-and-submit/SKILL.md) | Runs `pre_review_gate.sh`, executes the 3-step PR review cascade, opens a rich PR, publishes inline threads via `post_pr_review.sh`, gates auto-merge, and cleans up the worktree. |
 | **Script** | [`scripts/pre_review_gate.sh`](./skills/ool-pr-review-and-submit/scripts/pre_review_gate.sh) | Zero-token deterministic validation harness (scratch hygiene, conflict markers, Anti-Reward-Hacking, new dependencies, codegen/index sync, emulator log proof). |
@@ -45,12 +45,12 @@ git -C ~/.gemini/config/plugins/ool-dev-workflow pull
 
 ## Upstream Goldfish & Downstream Review Cascade
 
-### Upstream `/plan` Check (2-Agent Parallel Split)
-| Plan Tier | `ool-architect-goldfish` | `ool-executor-goldfish` |
-| :--- | :--- | :--- |
-| **Small fix (`Sonnet`)** | *Skip* | *Skip* |
-| **Routine feature (`Opus`)** | `Gemini Carbon (High)` | `Gemini Helium (XHigh)` |
-| **High-stakes / Multi-milestone / `Fable`** | `Claude Opus 5.5 (High)` (Swarm/CLI; fallback `Gemini Carbon (High)`) | `Gemini Helium (XHigh)` |
+### Upstream `/plan` Check (2-Agent Tiered Split)
+| Plan Tier | Topology | `ool-architect-goldfish` | `ool-executor-goldfish` |
+| :--- | :--- | :--- | :--- |
+| **Small fix (`Sonnet`)** | *Skip* | *Skip* | *Skip* |
+| **Routine feature (`Opus`)** | **Parallel** *(re-run Executor on structural changes)* | `Gemini Carbon (High)` | `Gemini Helium (XHigh)` |
+| **High-stakes / Multi-milestone / `Fable`** | **Sequential** *(Architect → revise → Executor)* | `Claude Opus 5.5 (High)` (Swarm/CLI; fallback `Gemini Carbon (High)`) | `Gemini Helium (XHigh)` |
 
 ### Downstream PR Review (3-Step Cascade)
 Antigravity shares one baseline quota pool across `Claude Sonnet 5.5` and `Claude Opus 5.5`. When `quota_remaining <= 5%`, reviews never spill onto Google AI credits:

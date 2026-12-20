@@ -80,18 +80,18 @@ Keep each spec concise (1–2 pages max). One living file per capability/domain 
 
 ---
 
-## 3.5 Upstream Goldfish Plan Gate (2-Agent Parallel Split, Tiered Architect Model)
+## 3.5 Upstream Goldfish Plan Gate (2-Agent Tiered Split: Parallel Routine / Sequential High-Stakes)
 
-Before handing an **`Opus`/`Fable`-tier** `/plan` artifact to the user with `RequestFeedback: true`, run **two strictly orthogonal, cold-context read-only Goldfish reviewers in parallel** (1 wall-clock wait; never run Executor before Architect). Skip both on `Sonnet`-tier small fixes.
+Before handing an **`Opus`/`Fable`-tier** `/plan` artifact to the user with `RequestFeedback: true`, run **two strictly orthogonal, cold-context read-only Goldfish reviewers** using a hybrid topology (skip both on `Sonnet`-tier small fixes):
 
-| Plan Tier | Agent 1: `ool-architect-goldfish` (Design / YAGNI / Reuse / Invariants) | Agent 2: `ool-executor-goldfish` (Cold Paraphrase / Literal Dry-Run / Verify) |
-| :--- | :--- | :--- |
-| **Small fix (`Sonnet`)** | *Skip* | *Skip* |
-| **Routine feature (`Opus` PR)** | `invoke_subagent(TypeName: "ool-architect-goldfish", Model: "Gemini Carbon (High)")` *(fallback `"pro"`)* | `invoke_subagent(TypeName: "ool-executor-goldfish", Model: "Gemini Helium (XHigh)")` |
-| **High-stakes / Multi-milestone / `Fable` design** *(major refactors, rules overhauls, payments)* | `ool-architect-goldfish` rubric on **`Claude Opus 5.5 (High)`** (`swarm` `> 5%` writing `/tmp/<task>-arch-goldfish.md` & posting `@coordinator`, or `run_claude_cli_review.sh --mode plan-goldfish --tier opus --plan-file "<Artifact Directory>/implementation_plan.md" --rubric "$HOME/.gemini/config/plugins/ool-dev-workflow/agents/ool-architect-goldfish.md" --output /tmp/<task>-arch-goldfish.md` when `<= 5%`; collaborator fallback `Gemini Carbon (High)`) | `invoke_subagent(TypeName: "ool-executor-goldfish", Model: "Gemini Helium (XHigh)")` |
+| Plan Tier | Topology | Agent 1: `ool-architect-goldfish` (Design / YAGNI / Reuse / Invariants) | Agent 2: `ool-executor-goldfish` (Cold Paraphrase / Literal Dry-Run / Verify) |
+| :--- | :--- | :--- | :--- |
+| **Small fix (`Sonnet`)** | *Skip* | *Skip* | *Skip* |
+| **Routine feature (`Opus` PR)** | **Parallel** *(re-run Executor if Architect changes structure)* | `invoke_subagent(TypeName: "ool-architect-goldfish", Model: "Gemini Carbon (High)")` *(fallback `"pro"`)* | `invoke_subagent(TypeName: "ool-executor-goldfish", Model: "Gemini Helium (XHigh)")` |
+| **High-stakes / Multi-milestone / `Fable` design** *(major refactors, rules overhauls, payments)* | **Sequential** *(Architect -> revise spec/plan -> Executor)* | `ool-architect-goldfish` rubric on **`Claude Opus 5.5 (High)`** (`swarm` `> 5%` writing `/tmp/<task>-arch-goldfish.md` & posting `@coordinator`, or `run_claude_cli_review.sh --mode plan-goldfish --tier opus --plan-file "<Artifact Directory>/implementation_plan.md" --rubric "$HOME/.gemini/config/plugins/ool-dev-workflow/agents/ool-architect-goldfish.md" --output /tmp/<task>-arch-goldfish.md` when `<= 5%`; collaborator fallback `Gemini Carbon (High)`) | `invoke_subagent(TypeName: "ool-executor-goldfish", Model: "Gemini Helium (XHigh)")` *(dispatched cold after Architect findings are resolved)* |
 
-- **Pass only** the target `specs/<capability>.md` path, the `/plan` artifact path, and relevant repository paths — never paste brainstorming chat history.
-- **Conflict resolution & round cap:** If `ool-architect-goldfish` triggers an architectural/schema redesign, update the spec and plan first (discarding stale `ool-executor-goldfish` notes from the superseded design) and re-run as needed — **cap automated revision loops at 2 rounds**.
+- **Context isolation:** Pass only the target `specs/<capability>.md` path, the `/plan` artifact path, and relevant repository paths — never paste brainstorming chat history.
+- **Mandatory post-redesign Executor re-run & round cap:** On routine parallel runs, if `ool-architect-goldfish` changes the architecture, schema, or touched file list, discard stale `ool-executor-goldfish` notes from the superseded draft, revise the spec & plan, and **always re-run `ool-executor-goldfish`** on the revised plan before requesting human approval. On high-stakes sequential runs, resolve `ool-architect-goldfish` blockers first and then launch `ool-executor-goldfish` cold against the settled plan. Never run Executor before Architect. Cap automated revision loops at 2 rounds.
 - Append a concise `## Upstream Goldfish Audit` section inside the `/plan` artifact summarizing verdicts, key plan revisions made, and any remaining trade-offs requiring human judgment.
 
 ---
